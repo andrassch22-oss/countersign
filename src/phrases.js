@@ -1,10 +1,16 @@
 /*
  * Labelled descriptions that are NOT in the training data.
+ * Loaded by the tests and by the Evidence tab of the app.
  *  - TUNING was used to choose the classifier temperature and the confidence threshold.
  *  - HELDOUT was written at the same time and never used to choose anything.
  * Numbers quoted in docs/EVIDENCE.md come from HELDOUT.
  */
-exports.TUNING = [
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.CountersignPhrases = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const TUNING = [
   ['travel', 'Train to Vienna for the partner meeting'],
   ['travel', 'Taxi back from the venue with the boxes'],
   ['travel', 'Two bus tickets to the secondary school visit'],
@@ -37,7 +43,7 @@ exports.TUNING = [
   ['venue', 'Chairs and tables rented for the fair'],
 ];
 
-exports.HELDOUT = [
+  const HELDOUT = [
   ['travel', 'Rail tickets for three volunteers going to Debrecen'],
   ['travel', 'Uber to the airport to collect a judge'],
   ['travel', 'Petrol for the van carrying the stand'],
@@ -69,3 +75,6 @@ exports.HELDOUT = [
   ['venue', 'Meeting room booked at the coworking space'],
   ['venue', 'Stage lighting hired for the closing night'],
 ];
+
+  return { TUNING, HELDOUT };
+});

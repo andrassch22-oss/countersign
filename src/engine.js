@@ -303,8 +303,8 @@
   function tokens(text) {
     return foldText(text)
       .split(/[^a-z]+/)
-      .filter((t) => t.length > 1)
-      .map((t) => (t.length > 4 && t.endsWith('ies') ? t.slice(0, -3) + 'y' : t.length > 3 && t.endsWith('s') && !t.endsWith('ss') ? t.slice(0, -1) : t))
+      .filter((t) => t.length > 1 && !STOP.has(t))
+      .map((t) => (t.length > 4 && t.endsWith('ies') ? t.slice(0, -3) + 'y' : t.length > 3 && t.endsWith('s') && !/(ss|us|is)$/.test(t) ? t.slice(0, -1) : t))
       .filter((t) => !STOP.has(t));
   }
 
@@ -331,7 +331,7 @@
     return { cats, vocab, counts, totals, docs, nDocs };
   }
 
-  const TEMPERATURE = 0.45; // chosen on tests/phrases.js TUNING together with the 0.75 gate; see docs/EVIDENCE.md
+  const TEMPERATURE = 0.45; // chosen on src/phrases.js TUNING together with the 0.75 gate; see docs/EVIDENCE.md
 
   function classify(model, text) {
     const toks = tokens(text);
@@ -817,7 +817,7 @@
     }
     const prior = sameDayAutoCents(state, input.claimantId, d1.output.date, now.slice(0, 10));
     ev.push({ source: 'journal.autoPostedToday', value: fromCents(prior) });
-    if (prior + cents(amount) > cents(p.dailyAutoLimitPerClaimant)) {
+    if (prior > 0 && amount <= p.autoApproveLimit && prior + cents(amount) > cents(p.dailyAutoLimitPerClaimant)) {
       add('daily_auto_limit', `The agent has already posted ${fromCents(prior).toFixed(2)} for this person today; the daily limit is ${p.dailyAutoLimitPerClaimant.toFixed(2)}.`, 'policy');
     }
 

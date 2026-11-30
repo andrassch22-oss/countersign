@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const crypto = require('node:crypto');
 const C = require('../src/engine.js');
-const { TUNING, HELDOUT } = require('./phrases.js');
+const { TUNING, HELDOUT } = require('../src/phrases.js');
 
 test('sha256 matches Node crypto', () => {
   for (const s of ['', 'abc', 'árvíztűrő tükörfúrógép 😀', 'x'.repeat(1000), 'a'.repeat(55), 'a'.repeat(56), 'a'.repeat(64)]) {
