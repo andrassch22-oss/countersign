@@ -1,6 +1,8 @@
 # Demo script
 
-A silent screen recording of about three minutes. No narration is needed: every step shows its own result on screen. Use the live page at https://andrassch22-oss.github.io/countersign/ in a normal-width browser window.
+The steps of the demo, for anyone who wants to repeat it by hand on the live page at https://andrassch22-oss.github.io/countersign/. No narration is needed: every step shows its own result on screen.
+
+**The recorded run is [`demo.mp4`](demo.mp4)** (3 min 25 s, silent). It was made by `scripts/record-demo.js`, which drives the built page in an automated browser and adds the caption bar and the orange ring around each control it is about to click. It follows the steps below with two differences: the first claim is drawn at random, at recording time, from the 30 held-out descriptions in `src/phrases.js` (in this recording: "Copy shop: 200 task sheets photocopied", 23.38, which was posted to Printing & marketing), and the undo in step 8 is done on the example Zoom claim.
 
 Before recording, press **Reset** twice at the top so the example data is fresh.
 

@@ -4,7 +4,7 @@ Commits, decisions, dead ends, what was left out, and who could pilot it next. T
 
 ## Who built it and how
 
-Team Second Signature is one person, Andras, a university student. The code and these documents were written by Claude (Anthropic's AI model) in a single working session. Andras registered for the hackathon, decided the problem should be the safest one to finish in an afternoon, created the repository and its hosting, and records and submits the demo. On his instruction Claude also created the team entry and chose the problem within that brief. Every commit is co-authored accordingly. The numbers in `EVIDENCE.md` come from running the code, not from the model's description of it.
+Team Second Signature is one person, Andras, a university student. The code and these documents were written by Claude (Anthropic's AI model) in a single working session. Andras registered for the hackathon, decided the problem should be the safest one to finish in an afternoon, created the repository and its hosting, and submits the project. The demo recording was made at his request by an automated browser script (`scripts/record-demo.js`), not by a person at a keyboard. On his instruction Claude also created the team entry and chose the problem within that brief. Every commit is co-authored accordingly. The numbers in `EVIDENCE.md` come from running the code, not from the model's description of it.
 
 The problem was chosen for being finishable and testable in one afternoon: the team asked for the safest self-contained idea in the tracks, and expense claims in a student organisation (track 04, "Paperwork people avoid") was the one with crisp rules, real consequences and an obvious owner.
 
@@ -19,6 +19,7 @@ The problem was chosen for being finishable and testable in one afternoon: the t
 | `7f5b351` | 15:22 | Browser app and single-file build |
 | `4ac2e15` | 15:26 | Category gate raised from 0.75 to 0.85 after leave-one-out |
 | `27af12b` | 15:29 | README and the documents in `docs/` |
+| `6f4ef84` | 15:30 | Corrections to this file and to the page footer |
 
 Later commits (documents, fixes) are in `git log`.
 

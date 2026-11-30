@@ -3,8 +3,11 @@
 An expense-claims agent for a student organisation. It posts the claims it is sure of, hands the rest to a named person with its reasons, and can undo either.
 
 - **Try it:** https://andrassch22-oss.github.io/countersign/ (runs in the browser; type any claim you like)
+- **Watch it:** https://andrassch22-oss.github.io/countersign/docs/demo.mp4 (3 min 25 s, silent, captioned)
 - **Hackathon:** "Agents that act. Systems that answer." by Student Chakra. Track 04, Community & operations: *Paperwork people avoid*.
 - **Team:** Second Signature
+
+![A frame from the recorded run: a receipt with two totals is handed to a person](docs/demo-frame.png)
 
 ## The task
 
@@ -47,7 +50,7 @@ There is no LLM in this build. `docs/DECISION_MAP.md` says why.
 
 | Asked for | Where it is |
 |---|---|
-| A working flow, on input not chosen in advance | The live link above: the Submit tab takes any text. `docs/DEMO_SCRIPT.md` is the script of the recorded demo. |
+| A working flow, on input not chosen in advance | The live link above: the Submit tab takes any text. The recorded run is `docs/demo.mp4`, made by `scripts/record-demo.js` driving the built page in an automated browser; its first claim is drawn at random, at recording time, from the held-out descriptions. `docs/DEMO_SCRIPT.md` lists the steps. |
 | The decision map | `docs/DECISION_MAP.md`, and the app's **How it decides** tab |
 | The accountability layer | `docs/ACCOUNTABILITY.md` |
 | Evidence it holds | `docs/EVIDENCE.md`, the app's **Evidence** tab (runs live), `npm test` |
@@ -95,8 +98,8 @@ src/app.js         the screen. Calls the engine and draws what it returns.
 src/app.css, src/template.html
 index.html         the built single file
 tests/             Node test runner files
-scripts/           build.js and evidence.js
-docs/              decision map, accountability layer, evidence, failure modes, build trail, demo script
+scripts/           build.js, evidence.js, and record-demo.js (the only one that needs Playwright)
+docs/              decision map, accountability layer, evidence, failure modes, build trail, demo script, demo.mp4
 ```
 
 ## How it was built
