@@ -115,6 +115,8 @@
 
   // ------------------------------------------------------------- utilities --
 
+  // Lookups by user-supplied key must never reach Object.prototype ("__proto__", "constructor").
+  const own = (obj, key) => (typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : undefined);
   const cents = (n) => Math.round(n * 100);
   const fromCents = (c) => c / 100;
   const pad = (n, w) => String(n).padStart(w, '0');
@@ -534,13 +536,13 @@
 
   function memberName(state, id) {
     if (id === AGENT_ID) return 'Countersign agent';
-    const m = state.policy.members[id];
+    const m = own(state.policy.members, id);
     return m ? m.name : String(id);
   }
 
   function roleOf(state, id) {
     if (id === AGENT_ID) return 'agent';
-    const m = state.policy.members[id];
+    const m = own(state.policy.members, id);
     return m ? m.role : null;
   }
 
@@ -583,7 +585,7 @@
     const out = {};
     for (const [id, c] of Object.entries(state.policy.categories)) out[id] = { id, label: c.label, cap: c.cap, budget: c.budget, committedCents: 0 };
     for (const e of state.journal) {
-      if (!e.category || !out[e.category]) continue;
+      if (!e.category || !own(out, e.category)) continue;
       if (e.type === 'POST') out[e.category].committedCents += cents(e.amount);
       if (e.type === 'REVERSE') out[e.category].committedCents -= cents(e.amount);
     }
@@ -606,7 +608,7 @@
     const problems = [];
     const ev = [];
     const p = state.policy;
-    const member = p.members[input.claimantId];
+    const member = own(p.members, input.claimantId);
     if (!member) problems.push({ code: 'unknown_claimant', detail: 'The claimant is not on the member list.' });
     const amount = parseAmount(input.amount);
     if (amount === null) problems.push({ code: 'bad_amount', detail: 'The amount could not be read as a number with up to two decimals.' });
@@ -806,8 +808,8 @@
     if (d6.output.verdict !== 'unique') add(d6.output.verdict, d6.rationale, 'D6');
     if (d7.output.score >= p.riskThreshold) add('risk_above_threshold', `Risk score ${d7.output.score.toFixed(2)} is at or above ${p.riskThreshold}: ${d7.output.factors.map((f) => f.code).join(', ')}.`, 'D7');
     if (amount > p.autoApproveLimit) add('over_auto_limit', `${amount.toFixed(2)} is above the ${p.autoApproveLimit.toFixed(2)} the agent may post on its own.`, 'policy');
-    if (cat && p.categories[cat]) {
-      const c = p.categories[cat];
+    if (cat && own(p.categories, cat)) {
+      const c = own(p.categories, cat);
       if (amount > c.cap) add('over_category_cap', `${amount.toFixed(2)} is above the ${c.cap.toFixed(2)} per-claim cap for ${c.label}.`, 'policy');
       const b = budgets(state).find((x) => x.id === cat);
       ev.push({ source: `journal.budget[${cat}].remaining`, value: b.remaining });
@@ -886,7 +888,7 @@
     if (claim.route === 'return_to_claimant') {
       claim.status = 'returned';
       append(state, { at, type: 'RETURN', claimId: id, actor: AGENT_ID, detail: claim.blockers.map((b) => b.code).join(',') });
-      if (p.members[input.claimantId]) {
+      if (own(p.members, input.claimantId)) {
         notify(state, at, input.claimantId, id, `Claim ${id} needs fixing`, 'Your claim was not processed: ' + claim.blockers.map((b) => b.detail).join(' ') + ' Nothing has been posted. Please correct it and submit again.');
       }
     } else if (claim.route === 'auto_post') {
@@ -944,7 +946,7 @@
     if (actorId === claim.input.claimantId) return deny(state, at, actorId, claimId, 'approve', 'Nobody may approve their own claim.');
     if (claim.approvals.some((a) => a.actorId === actorId)) return deny(state, at, actorId, claimId, 'approve', 'This person has already approved the claim; a second, different approver is needed.');
     const category = o.category || claim.category;
-    if (!category || !state.policy.categories[category]) return deny(state, at, actorId, claimId, 'approve', 'A budget line must be chosen before approving.');
+    if (!category || !own(state.policy.categories, category)) return deny(state, at, actorId, claimId, 'approve', 'A budget line must be chosen before approving.');
     if (claim.blockers.some((b) => b.code === 'category_uncertain') && !o.category && !claim.categoryConfirmedBy) {
       return deny(state, at, actorId, claimId, 'approve', 'The classifier was unsure of the budget line, so the approver must pick one explicitly.');
     }
@@ -1035,7 +1037,7 @@
     const role = roleOf(state, actorId);
     if (role !== 'treasurer' && role !== 'president') return deny(state, at, actorId, claimId, 'recategorise', 'Only the treasurer or the president can move a claim between budget lines.');
     if (claim.status !== 'posted') return deny(state, at, actorId, claimId, 'recategorise', `Only posted claims can be moved; this one is "${claim.status}".`);
-    if (!state.policy.categories[category]) return deny(state, at, actorId, claimId, 'recategorise', 'That budget line does not exist.');
+    if (!own(state.policy.categories, category)) return deny(state, at, actorId, claimId, 'recategorise', 'That budget line does not exist.');
     if (category === claim.category) return deny(state, at, actorId, claimId, 'recategorise', 'The claim is already on that budget line.');
     if (!reason || String(reason).trim().length < 3) return deny(state, at, actorId, claimId, 'recategorise', 'A reason is required for the record.');
     const from = claim.category;
