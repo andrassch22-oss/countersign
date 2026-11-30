@@ -1027,6 +1027,26 @@
     return { ok: true, claim };
   }
 
+  /** Move a posted claim to another budget line. Written as a reversal plus a new posting, never an edit. */
+  function recategoriseClaim(state, claimId, actorId, category, reason, now) {
+    const at = now || new Date().toISOString();
+    const claim = findClaim(state, claimId);
+    if (!claim) return deny(state, at, actorId, claimId, 'recategorise', 'There is no such claim.');
+    const role = roleOf(state, actorId);
+    if (role !== 'treasurer' && role !== 'president') return deny(state, at, actorId, claimId, 'recategorise', 'Only the treasurer or the president can move a claim between budget lines.');
+    if (claim.status !== 'posted') return deny(state, at, actorId, claimId, 'recategorise', `Only posted claims can be moved; this one is "${claim.status}".`);
+    if (!state.policy.categories[category]) return deny(state, at, actorId, claimId, 'recategorise', 'That budget line does not exist.');
+    if (category === claim.category) return deny(state, at, actorId, claimId, 'recategorise', 'The claim is already on that budget line.');
+    if (!reason || String(reason).trim().length < 3) return deny(state, at, actorId, claimId, 'recategorise', 'A reason is required for the record.');
+    const from = claim.category;
+    append(state, { at, type: 'REVERSE', claimId, actor: actorId, amount: claim.amount, category: from, detail: `reclassify ${from} -> ${category}: ${String(reason).trim().slice(0, 160)}` });
+    append(state, { at, type: 'POST', claimId, actor: actorId, amount: claim.amount, category, detail: `reclassified from ${from}` });
+    append(state, { at, type: 'CORRECT', claimId, actor: actorId, category, detail: `category ${from} -> ${category} after posting by ${claim.postedBy}` });
+    claim.category = category;
+    claim.categoryConfirmedBy = actorId;
+    return { ok: true, claim, from };
+  }
+
   function setAgentEnabled(state, enabled, actorId, now) {
     const at = now || new Date().toISOString();
     const role = roleOf(state, actorId);
@@ -1048,7 +1068,7 @@
 
   return {
     AGENT_ID, DEFAULT_POLICY, DECISIONS, TRAINING,
-    createState, submitClaim, approveClaim, rejectClaim, reverseClaim, releasePayment, setAgentEnabled,
+    createState, submitClaim, approveClaim, rejectClaim, reverseClaim, recategoriseClaim, releasePayment, setAgentEnabled,
     budgets, verifyJournal, eligibleApprovers, memberName, roleOf, serialise, restore,
     // exposed for tests and for the evidence report
     parseAmount, parseIsoDate, extractReceipt, classify, trainClassifier, tokens, sha256, findProhibited, MODEL,
