@@ -77,7 +77,7 @@ Not real yet:
 
 ## Run it
 
-Open `index.html` in a browser. No install, no server, no keys, no network calls.
+Open `index.html` in a browser. No install, no server, no keys. The only thing the page fetches is its fonts; nothing typed into it is sent anywhere.
 
 ```
 npm test            # 34 tests, Node 18 or later, no dependencies
