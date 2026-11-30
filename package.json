@@ -1,0 +1,12 @@
+{
+  "name": "countersign",
+  "version": "0.1.0",
+  "description": "An expense-claims agent that posts what it is sure of, escalates what it is not, and can undo both.",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/",
+    "build": "node scripts/build.js",
+    "evidence": "node scripts/evidence.js"
+  }
+}
