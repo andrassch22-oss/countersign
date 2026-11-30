@@ -65,7 +65,7 @@
 
   let state;
   const ui = {
-    tab: 'submit', actor: 'robin', lastClaimId: null, filter: 'needs_human', flash: {}, needAck: {}, topFlash: null,
+    tab: 'submit', actor: 'robin', lastClaimId: null, filter: 'needs_human', keep: null, flash: {}, needAck: {}, topFlash: null,
     confirmReset: false, verify: null, tamper: null, evidence: null,
     form: { who: 'alex', amount: '', date: daysAgo(1), description: '', receipt: '' },
   };
@@ -217,7 +217,7 @@
 
   function viewReview() {
     const filters = [['needs_human', `Needs a decision (${needsHuman().length})`], ['posted', 'Posted'], ['all', 'Everything']];
-    const list = state.claims.filter((c) => ui.filter === 'all' || c.status === ui.filter).slice().reverse();
+    const list = state.claims.filter((c) => ui.filter === 'all' || c.status === ui.filter || c.id === ui.keep).slice().reverse();
     return `<div class="stack">
       <div class="row">${filters.map(([id, label]) => `<button type="button" class="chip" data-act="filter" data-v="${id}" aria-pressed="${ui.filter === id}">${esc(label)}</button>`).join('')}
         <span class="muted small">You are acting as ${esc(person(ui.actor))}. Change it at the top to see what each role may and may not do.</span></div>
@@ -410,6 +410,7 @@
       ui.form = { who: x.who, amount: x.amount, date: x.date, description: x.description, receipt: x.receipt };
     } else if (name === 'filter') {
       ui.filter = el.dataset.v;
+      ui.keep = null;
     } else if (name === 'toggle-agent') {
       const res = C.setAgentEnabled(state, !state.agentEnabled, ui.actor, now);
       if (!res.ok) ui.topFlash = { ok: false, text: `Refused: ${res.error} The attempt was written to the journal.` };
@@ -417,7 +418,7 @@
       if (!ui.confirmReset) { ui.confirmReset = true; render(); return; }
       ui.confirmReset = false;
       state = seed();
-      ui.lastClaimId = null; ui.flash = {}; ui.needAck = {}; ui.verify = null; ui.tamper = null;
+      ui.lastClaimId = null; ui.keep = null; ui.flash = {}; ui.needAck = {}; ui.verify = null; ui.tamper = null;
       ui.topFlash = { ok: true, text: 'Example data reloaded.' };
     } else if (name === 'verify') {
       ui.verify = C.verifyJournal(state);
@@ -440,6 +441,7 @@
       const i = cardInputs(el);
       const claim = state.claims.find((c) => c.id === i.id);
       if (!claim) return;
+      ui.keep = i.id; // keep the card on screen even if its new status no longer matches the filter
       if (name === 'approve') {
         const unsure = claim.blockers.some((b) => b.code === 'category_uncertain') && !claim.categoryConfirmedBy;
         const opts = { note: i.note, acknowledgeOverBudget: i.ack };
