@@ -35,7 +35,7 @@
     const d4 = daysAgo(4);
     const d3 = daysAgo(3);
     const d2 = daysAgo(2);
-    const a = C.submitClaim(s, { claimantId: 'alex', amount: '23.40', date: d5, description: 'Pizza for the volunteers after the workshop', receiptText: `PIZZERIA ROMA\nMain Street 12\n${d5} 19:42\n2 x Margherita        17.00\n1 x Cola 1.5l          6.40\nTOTAL EUR             23.40\nPaid by card` }, stamp(4, 9));
+    const a = C.submitClaim(s, { claimantId: 'alex', amount: '23.40', date: d5, description: 'Pizza and soft drinks for the volunteers', receiptText: `PIZZERIA ROMA\nMain Street 12\n${d5} 19:42\n2 x Margherita        17.00\n1 x Cola 1.5l          6.40\nTOTAL EUR             23.40\nPaid by card` }, stamp(4, 9));
     C.releasePayment(s, a.id, 'robin', stamp(4, 16));
     const b = C.submitClaim(s, { claimantId: 'sam', amount: '86.00', date: d4, description: 'Printing posters for the competition', receiptText: `CITY PRINT SHOP\nInvoice 2291\nDate: ${d4}\n40 x A2 poster colour   80.00\nCutting                  6.00\nTotal due: 86.00 EUR` }, stamp(3, 10));
     C.approveClaim(s, b.id, 'robin', { note: 'Agreed at the November budget meeting' }, stamp(3, 14));
@@ -56,7 +56,7 @@
       { label: 'Wine on the receipt', who: 'jo', amount: '39.00', date: d, description: 'Dinner for the guest speakers', receipt: `BISTRO NOVA\n${d}\n2 x Soup 12.00\n2 x Main 19.00\n1 x House wine 8.00\nTotal 39.00 EUR` },
       { label: 'Hungarian description', who: 'jo', amount: '18.00', date: d, description: 'Szórólapok nyomtatása a toborzáshoz', receipt: `COPY CENTER\n${d}\nNyomtatás 18.00\nTotal 18.00 EUR` },
       { label: 'Classifier wrong, caught', who: 'jo', amount: '35.00', date: d, description: 'Trophy for the winning school', receipt: `SPORT & AWARDS\n${d}\nTrophy cup 30cm 35.00\nTotal 35.00 EUR` },
-      { label: 'Classifier wrong, not caught', who: 'sam', amount: '19.50', date: d, description: 'Lunch on the train to the conference', receipt: `RAIL BISTRO\n${d}\nLunch menu 19.50\nTotal 19.50 EUR` },
+      { label: 'Classifier wrong, not caught', who: 'sam', amount: '19.50', date: d, description: 'Snacks for the bus trip to the partner school', receipt: `CORNER SHOP\n${d}\nCrisps and fruit 12.00\nJuice 7.50\nTotal 19.50 EUR` },
       { label: 'Unreadable amount', who: 'alex', amount: 'about twenty', date: d, description: 'Snacks', receipt: 'Shop\nTotal 20.00' },
     ];
   }
@@ -139,7 +139,7 @@
             <label for="f-amount">Amount claimed<input id="f-amount" data-form="amount" inputmode="decimal" autocomplete="off" value="${esc(f.amount)}" placeholder="23.40"></label>
           </div>
           <label for="f-date">Date of the expense<input id="f-date" type="date" data-form="date" value="${esc(f.date)}"></label>
-          <label for="f-desc">What was bought, and for what<textarea id="f-desc" data-form="description" placeholder="Pizza for the volunteers after the workshop">${esc(f.description)}</textarea></label>
+          <label for="f-desc">What was bought, and for what<textarea id="f-desc" data-form="description" placeholder="Pizza and soft drinks for the volunteers">${esc(f.description)}</textarea></label>
           <label for="f-receipt">Receipt text, pasted or typed line by line<textarea id="f-receipt" class="receipt" data-form="receipt" placeholder="SHOP NAME&#10;2026-11-29&#10;Item 12.00&#10;Total 12.00 EUR">${esc(f.receipt)}</textarea></label>
           <div class="row"><button type="submit" class="primary">Submit the claim</button><span class="muted small">The agent decides at once and shows its reasoning.</span></div>
         </form>
@@ -288,7 +288,13 @@
     const journal = state.journal.slice().reverse().map((e) => `<tr><td class="num">${e.seq}</td><td class="num">${when(e.at)}</td><td class="mono">${esc(e.type)}</td><td class="mono">${esc(e.claimId || '')}</td><td>${esc(person(e.actor))}</td><td class="r num">${e.amount == null ? '' : money(e.amount)}</td><td>${esc(e.category || '')}</td><td class="wrapcell small">${esc(e.detail)}</td><td class="mono">${esc(e.hash.slice(0, 10))}</td></tr>`).join('');
     const v = ui.verify;
     const t = ui.tamper;
+    const m = C.measures(state);
     return `<div class="stack">
+      <section class="panel"><h2>Is the agent earning its keep?</h2>
+        <p class="muted small">Counted from the journal. These are the numbers to watch in a pilot: how much the agent takes off the treasurer, and how often a person had to undo or move something the agent posted.</p>
+        <div class="scroll"><table><thead><tr><th class="r">Claims received</th><th class="r">Posted by the agent</th><th class="r">Handed to a person</th><th class="r">Returned</th><th class="r">Agent postings later undone or moved</th><th class="r">Refused attempts</th></tr></thead>
+        <tbody><tr><td class="r num">${m.received}</td><td class="r num">${m.autoPosted} (${Math.round(m.autoRate * 100)}%)</td><td class="r num">${m.handedOff}</td><td class="r num">${m.returned}</td><td class="r num">${m.agentPostsUndone} (${Math.round(m.agentErrorRate * 100)}% of its postings)</td><td class="r num">${m.refusedAttempts}</td></tr></tbody></table></div>
+      </section>
       <section class="panel"><h2>Budget lines</h2>
         <p class="muted small">Nothing in this table is stored. It is recalculated from the journal below every time it is shown.</p>
         <div class="scroll"><table><thead><tr><th>Line</th><th class="r">Cap per claim</th><th class="r">Budget</th><th class="r">Committed</th><th class="r">Remaining</th><th>Used</th></tr></thead><tbody>${rows}</tbody></table></div>

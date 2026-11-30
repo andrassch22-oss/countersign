@@ -26,7 +26,7 @@
     dailyAutoLimitPerClaimant: 80, // the most it may post for one person per day
     treasurerLimit: 500, // above this, two different approvers are required
     amountTolerance: 0.01,
-    confidence: { category: 0.75, receipt: 0.75 },
+    confidence: { category: 0.85, receipt: 0.75 },
     riskThreshold: 0.35,
     maxTextLength: 4000,
     categories: {
@@ -331,7 +331,7 @@
     return { cats, vocab, counts, totals, docs, nDocs };
   }
 
-  const TEMPERATURE = 0.45; // chosen on src/phrases.js TUNING together with the 0.75 gate; see docs/EVIDENCE.md
+  const TEMPERATURE = 0.45; // chosen on src/phrases.js TUNING; the gate was later raised to 0.85 after leave-one-out, see docs/BUILD_TRAIL.md
 
   function classify(model, text) {
     const toks = tokens(text);
@@ -1058,6 +1058,25 @@
     return { ok: true };
   }
 
+  /** The numbers a treasurer would use to judge whether the agent is earning its keep. All from the journal. */
+  function measures(state) {
+    const count = (type, pred) => state.journal.filter((e) => e.type === type && (!pred || pred(e))).length;
+    const received = count('RECEIVE');
+    const autoPosted = count('POST', (e) => e.actor === AGENT_ID);
+    const handedOff = count('ESCALATE');
+    const returned = count('RETURN');
+    const corrections = count('CORRECT');
+    const reversals = count('REVERSE', (e) => !/^reclassify /.test(e.detail));
+    const agentPostsUndone = state.claims.filter((c) => c.postedBy === AGENT_ID && (c.status === 'reversed' || (c.categoryConfirmedBy && c.category !== c.suggestedCategory))).length;
+    return {
+      received, autoPosted, handedOff, returned, corrections, reversals,
+      refusedAttempts: count('DENIED'),
+      autoRate: received ? autoPosted / received : 0,
+      agentPostsUndone,
+      agentErrorRate: autoPosted ? agentPostsUndone / autoPosted : 0,
+    };
+  }
+
   function serialise(state) {
     return JSON.stringify(state);
   }
@@ -1071,7 +1090,7 @@
   return {
     AGENT_ID, DEFAULT_POLICY, DECISIONS, TRAINING,
     createState, submitClaim, approveClaim, rejectClaim, reverseClaim, recategoriseClaim, releasePayment, setAgentEnabled,
-    budgets, verifyJournal, eligibleApprovers, memberName, roleOf, serialise, restore,
+    budgets, measures, verifyJournal, eligibleApprovers, memberName, roleOf, serialise, restore,
     // exposed for tests and for the evidence report
     parseAmount, parseIsoDate, extractReceipt, classify, trainClassifier, tokens, sha256, findProhibited, MODEL,
   };

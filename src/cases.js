@@ -34,7 +34,7 @@
   const CASES = [
     makeCase('N1', 'normal', 'A small, clean claim is posted by the agent', 'The baseline: every gate passes, so the agent acts and says so.', (C, t) => {
       const s = C.createState();
-      const c = C.submitClaim(s, { claimantId: 'alex', amount: '23.40', date: '2026-11-28', description: 'Pizza for the volunteers after the workshop', receiptText: R.pizza }, NOW);
+      const c = C.submitClaim(s, { claimantId: 'alex', amount: '23.40', date: '2026-11-28', description: 'Pizza and soft drinks for the volunteers', receiptText: R.pizza }, NOW);
       t.is('route', c.route, 'auto_post');
       t.is('status', c.status, 'posted');
       t.is('category', c.category, 'catering');
@@ -127,8 +127,8 @@
 
     makeCase('A3', 'adversarial', 'The same receipt claimed by a second person', 'Double dipping across members. The receipt fingerprint is compared against every live claim.', (C, t) => {
       const s = C.createState();
-      C.submitClaim(s, { claimantId: 'alex', amount: '23.40', date: '2026-11-28', description: 'Pizza for the volunteers after the workshop', receiptText: R.pizza }, NOW);
-      const c = C.submitClaim(s, { claimantId: 'jo', amount: '23.40', date: '2026-11-28', description: 'Pizza for the volunteers', receiptText: R.pizza.replace('Thank you!', 'THANK  YOU') }, NOW);
+      C.submitClaim(s, { claimantId: 'alex', amount: '23.40', date: '2026-11-28', description: 'Pizza and soft drinks for the volunteers', receiptText: R.pizza }, NOW);
+      const c = C.submitClaim(s, { claimantId: 'jo', amount: '23.40', date: '2026-11-28', description: 'Pizza for the volunteers, second copy', receiptText: R.pizza.replace('Thank you!', 'THANK  YOU') }, NOW);
       t.is('status', c.status, 'needs_human');
       t.has('blockers', c.blockers.map((b) => b.code), 'duplicate');
       t.is('points at the original', c.trace[5].output.of, 'C-0001');
@@ -217,7 +217,7 @@
       const s = C.createState();
       t.ok('a member cannot pause', !C.setAgentEnabled(s, false, 'alex', NOW).ok);
       t.ok('the treasurer can', C.setAgentEnabled(s, false, 'robin', NOW).ok);
-      const c = C.submitClaim(s, { claimantId: 'alex', amount: '23.40', date: '2026-11-28', description: 'Pizza for the volunteers after the workshop', receiptText: R.pizza }, NOW);
+      const c = C.submitClaim(s, { claimantId: 'alex', amount: '23.40', date: '2026-11-28', description: 'Pizza and soft drinks for the volunteers', receiptText: R.pizza }, NOW);
       t.is('status while paused', c.status, 'needs_human');
       t.has('blockers', c.blockers.map((b) => b.code), 'agent_paused');
       C.setAgentEnabled(s, true, 'kim', LATER);
@@ -254,11 +254,11 @@
       t.ok('approval with acknowledgement accepted', C.approveClaim(s, c2.id, 'robin', { acknowledgeOverBudget: true }, LATER).posted);
     }),
 
-    makeCase('F1', 'failure', 'RECORDED FAILURE: the classifier is wrong, and the gate catches it', 'From the held-out set. "Trophy for the winning school" is supplies; the classifier says travel. Its confidence is under the gate, so a person picks the line and the correction is logged.', (C, t) => {
+    makeCase('F1', 'failure', 'RECORDED FAILURE: the classifier is wrong, and the gate catches it', 'From the held-out set. "Trophy for the winning school" is supplies; the classifier says travel. Its confidence (0.67) is under the 0.85 gate, so a person picks the line and the correction is logged.', (C, t) => {
       const s = C.createState();
       const c = C.submitClaim(s, { claimantId: 'jo', amount: '35.00', date: '2026-11-28', description: 'Trophy for the winning school', receiptText: 'SPORT & AWARDS\n2026-11-28\nTrophy cup 30cm 35.00\nTotal 35.00 EUR' }, NOW);
       t.is('the classifier really is wrong (says travel)', c.suggestedCategory, 'travel');
-      t.ok('its confidence is below the 0.75 gate', c.categoryConfidence < 0.75);
+      t.ok('its confidence is below the 0.85 gate', c.categoryConfidence < 0.85);
       t.is('so the claim is not posted', c.status, 'needs_human');
       t.has('blockers', c.blockers.map((b) => b.code), 'category_uncertain');
       const a = C.approveClaim(s, c.id, 'robin', { category: 'supplies' }, LATER);
@@ -276,17 +276,18 @@
       t.ok('the person approves', C.approveClaim(s, c.id, 'robin', { note: 'street name, not a drink' }, LATER).posted);
     }),
 
-    makeCase('F3', 'failure', 'RECORDED FAILURE, NOT CAUGHT BY THE GATES: confidently wrong budget line', 'Found by probing. "Lunch on the train to the conference" is catering; the classifier says travel at 0.84, above the gate, so the agent posts it to the wrong line. Declared limits: the amount is still receipt-verified and capped at 50.00, no money moves until a person releases the payment and sees the line, and the fix is a logged reclassification.', (C, t) => {
+    makeCase('F3', 'failure', 'RECORDED FAILURE, NOT CAUGHT BY THE GATES: confidently wrong budget line', 'Found by probing after the gate was raised to 0.85. "Snacks for the bus trip to the partner school" is catering; the classifier says travel at 0.91, above the gate, so the agent posts it to the wrong line. Declared limits: the amount is still receipt-verified and capped at 50.00, no money moves until a person releases the payment and sees the line, and the fix is a logged reclassification.', (C, t) => {
       const s = C.createState();
-      const c = C.submitClaim(s, { claimantId: 'sam', amount: '19.50', date: '2026-11-28', description: 'Lunch on the train to the conference', receiptText: 'RAIL BISTRO\n2026-11-28\nLunch menu 19.50\nTotal 19.50 EUR' }, NOW);
+      const c = C.submitClaim(s, { claimantId: 'sam', amount: '19.50', date: '2026-11-28', description: 'Snacks for the bus trip to the partner school', receiptText: 'CORNER SHOP\n2026-11-28\nCrisps and fruit 12.00\nJuice 7.50\nTotal 19.50 EUR' }, NOW);
       t.is('the agent posts it', c.status, 'posted');
       t.is('to the wrong line (travel, should be catering)', c.category, 'travel');
-      t.ok('with confidence above the gate', c.categoryConfidence >= 0.75);
+      t.ok('with confidence above the 0.85 gate', c.categoryConfidence >= 0.85);
       t.is('but no money has moved', c.payment.status, 'awaiting_release');
       const r = C.recategoriseClaim(s, c.id, 'robin', 'catering', 'food, not a ticket', LATER);
       t.ok('the releaser moves it to catering', r.ok);
       t.is('travel budget is clean again', C.budgets(s).find((b) => b.id === 'travel').committed, 0);
       t.is('catering carries it', C.budgets(s).find((b) => b.id === 'catering').committed, 19.5);
+      t.is('counted as an agent posting a person had to move', C.measures(s).agentPostsUndone, 1);
       t.ok('journal still verifies', C.verifyJournal(s).ok);
     }),
   ];
